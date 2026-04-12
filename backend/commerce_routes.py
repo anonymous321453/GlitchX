@@ -2,7 +2,9 @@ from fastapi import APIRouter, HTTPException, Request
 from pydantic import BaseModel
 from typing import Optional, Dict, Any
 from datetime import datetime, timezone
-import uuid, os, logging
+import uuid
+import os
+import logging
 
 logger = logging.getLogger(__name__)
 commerce_router = APIRouter(tags=["commerce"])
@@ -234,6 +236,66 @@ async def remove_from_wishlist(item_id: str, request: Request):
         {"$pull": {"items": {"item_id": item_id}}}
     )
     return {"message": "Removed from wishlist"}
+
+
+@commerce_router.get("/orders/{order_id}")
+async def get_order_detail(order_id: str, request: Request):
+    from server import get_current_user, db
+    user = await get_current_user(request)
+    order = await db.orders.find_one(
+        {"order_id": order_id, "user_id": user["user_id"]}, {"_id": 0}
+    )
+    if not order:
+        raise HTTPException(status_code=404, detail="Order not found")
+    return order
+
+
+@commerce_router.post("/wishlist/move-to-cart/{item_id}")
+async def move_wishlist_to_cart(item_id: str, request: Request):
+    from server import get_current_user, db
+    user = await get_current_user(request)
+
+    body = await request.json()
+    size = body.get("size", "M")
+
+    wl = await db.wishlists.find_one({"user_id": user["user_id"]}, {"_id": 0})
+    if not wl:
+        raise HTTPException(status_code=404, detail="Wishlist empty")
+
+    item = next((i for i in wl.get("items", []) if i["item_id"] == item_id), None)
+    if not item:
+        raise HTTPException(status_code=404, detail="Wishlist item not found")
+
+    # Add to cart
+    cart_item = {
+        "item_id": f"cart_{uuid.uuid4().hex[:8]}",
+        "product_type": item["product_type"],
+        "base_color": item["base_color"],
+        "color_name": item["color_name"],
+        "color_hex": item["color_hex"],
+        "design_id": item.get("design_id"),
+        "size": size,
+        "quantity": 1,
+        "price": item["price"],
+        "name": item["name"],
+        "added_at": datetime.now(timezone.utc).isoformat(),
+    }
+    cart = await db.carts.find_one({"user_id": user["user_id"]}, {"_id": 0})
+    items = cart.get("items", []) if cart else []
+    items.append(cart_item)
+    total = sum(i["price"] * i["quantity"] for i in items)
+    await db.carts.update_one(
+        {"user_id": user["user_id"]},
+        {"$set": {"items": items, "total": round(total, 2)}},
+        upsert=True,
+    )
+
+    # Remove from wishlist
+    await db.wishlists.update_one(
+        {"user_id": user["user_id"]},
+        {"$pull": {"items": {"item_id": item_id}}},
+    )
+    return {"message": "Moved to cart", "cart_item": cart_item}
 
 
 # ──── ORDERS ─────────────────────────────────────────────

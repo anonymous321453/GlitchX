@@ -2,7 +2,9 @@ from fastapi import APIRouter, HTTPException, Request
 from pydantic import BaseModel
 from typing import Optional
 from datetime import datetime, timezone
-import uuid, os, logging
+import uuid
+import os
+import logging
 
 logger = logging.getLogger(__name__)
 
@@ -131,6 +133,19 @@ async def generate_design(data: DesignGenerateRequest, request: Request):
 
     return_doc = {k: v for k, v in design_doc.items() if k != "_id"}
     return return_doc
+
+
+@design_router.get("/share/{design_id}")
+async def get_shared_design(design_id: str):
+    """Public endpoint — no auth required — for social sharing pages."""
+    from server import db
+    design = await db.designs.find_one({"design_id": design_id}, {"_id": 0, "remixed_prompt": 0})
+    if not design:
+        raise HTTPException(status_code=404, detail="Design not found")
+    creator = await db.users.find_one({"user_id": design.get("user_id")}, {"_id": 0, "name": 1})
+    design["creator_name"] = creator["name"] if creator else "Anonymous"
+    design.pop("user_id", None)
+    return design
 
 
 @design_router.get("/")

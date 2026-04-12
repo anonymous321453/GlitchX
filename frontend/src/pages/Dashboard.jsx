@@ -6,6 +6,7 @@ import { useCart } from "../context/CartContext";
 import {
   Zap, Star, Package, Copy, Check, Trash2, ShoppingBag, TrendingUp, X,
   Download, Store, DollarSign, Award, ExternalLink, ChevronRight, Camera,
+  Share2, Heart, MapPin, ArrowRight,
 } from "lucide-react";
 
 const API = process.env.REACT_APP_BACKEND_URL + "/api";
@@ -164,6 +165,118 @@ function DesignImage({ designId, colorHex, prompt }) {
     );
   }
   return <img src={imgSrc} alt="AI Design" className="w-full h-full object-cover" />;
+}
+
+// ── SHARE BUTTON ───────────────────────────────────────────
+function ShareButton({ designId }) {
+  const [copied, setCopied] = useState(false);
+  const shareUrl = `${window.location.origin}/share/${designId}`;
+
+  const handleShare = () => {
+    navigator.clipboard.writeText(shareUrl);
+    setCopied(true);
+    setTimeout(() => setCopied(false), 2000);
+  };
+
+  return (
+    <button
+      onClick={handleShare}
+      className="glitch-btn-secondary text-xs py-2.5 px-4 flex items-center gap-2"
+      data-testid={`design-share-btn-${designId}`}
+    >
+      {copied ? <Check size={13} className="text-[#39FF14]" /> : <Share2 size={13} />}
+      {copied ? "COPIED!" : "SHARE"}
+    </button>
+  );
+}
+
+// ── WISHLIST TAB ───────────────────────────────────────────
+function WishlistTab({ wishlist, onMoveToCart, onRemove }) {
+  const SIZES_MAP = {
+    sneakers: ["6","7","8","9","10","11","12"],
+    tshirt: ["XS","S","M","L","XL","2XL"],
+    hoodie: ["XS","S","M","L","XL","2XL"],
+    sweatshirt: ["XS","S","M","L","XL","2XL"],
+    cap: ["One Size"],
+  };
+
+  const [sizeSelections, setSizeSelections] = useState({});
+  const [moving, setMoving] = useState({});
+  const [movedIds, setMovedIds] = useState([]);
+
+  const handleMove = async (item) => {
+    const size = sizeSelections[item.item_id] || SIZES_MAP[item.product_type]?.[0] || "M";
+    setMoving(prev => ({ ...prev, [item.item_id]: true }));
+    await onMoveToCart(item, size);
+    setMovedIds(prev => [...prev, item.item_id]);
+    setMoving(prev => ({ ...prev, [item.item_id]: false }));
+  };
+
+  if (!wishlist || wishlist.length === 0) {
+    return (
+      <div className="border border-[#262626] p-12 text-center" data-testid="empty-wishlist">
+        <Heart size={32} className="text-[#737373] mx-auto mb-3" />
+        <p className="text-[#A3A3A3] text-sm mb-4">Your wishlist is empty.</p>
+        <Link to="/" className="glitch-btn-primary text-xs">BROWSE PRODUCTS</Link>
+      </div>
+    );
+  }
+
+  return (
+    <div className="flex flex-col gap-3" data-testid="wishlist-items">
+      {wishlist.map(item => {
+        const sizes = SIZES_MAP[item.product_type] || ["M"];
+        const isMoved = movedIds.includes(item.item_id);
+        return (
+          <div
+            key={item.item_id}
+            className={`border border-[#262626] bg-[#111111] p-4 flex items-center gap-4 transition-opacity ${isMoved ? "opacity-40" : ""}`}
+            data-testid={`wishlist-item-${item.item_id}`}
+          >
+            <div className="w-12 h-12 border border-[#262626] flex-shrink-0" style={{ background: (item.color_hex || "#111") + "60" }} />
+            <div className="flex-1 min-w-0">
+              <p className="text-white text-sm font-medium truncate">{item.name}</p>
+              <p className="font-mono text-xs text-[#737373] mt-0.5">${item.price?.toFixed(2)}</p>
+            </div>
+            <div className="flex items-center gap-2 flex-shrink-0">
+              {sizes.length > 1 && !isMoved && (
+                <select
+                  value={sizeSelections[item.item_id] || sizes[0]}
+                  onChange={e => setSizeSelections(prev => ({ ...prev, [item.item_id]: e.target.value }))}
+                  className="bg-[#1A1A1A] border border-[#262626] text-white font-mono text-xs px-2 py-1 outline-none"
+                  data-testid={`wishlist-size-${item.item_id}`}
+                >
+                  {sizes.map(s => <option key={s} value={s}>{s}</option>)}
+                </select>
+              )}
+              {isMoved ? (
+                <span className="font-mono text-xs text-[#39FF14] flex items-center gap-1">
+                  <Check size={12} /> MOVED
+                </span>
+              ) : (
+                <button
+                  onClick={() => handleMove(item)}
+                  disabled={moving[item.item_id]}
+                  className="font-mono text-xs px-3 py-1.5 bg-[#FF0055] text-white hover:bg-[#E0004A] transition-colors disabled:opacity-50 flex items-center gap-1.5"
+                  data-testid={`wishlist-move-to-cart-${item.item_id}`}
+                >
+                  <ShoppingBag size={11} />
+                  {moving[item.item_id] ? "..." : "MOVE TO CART"}
+                </button>
+              )}
+              <button
+                onClick={() => onRemove(item.item_id)}
+                className="text-[#737373] hover:text-[#FF0055] transition-colors"
+                data-testid={`wishlist-remove-${item.item_id}`}
+              >
+                <Trash2 size={14} />
+              </button>
+            </div>
+          </div>
+        );
+      })}
+    </div>
+  );
 }
 
 // ── PUBLISH MODAL ──────────────────────────────────────────
@@ -459,6 +572,9 @@ function DesignModal({ design, onClose, onDelete, onPublishSuccess }) {
                 <Camera size={13} /> TRY ON
               </Link>
 
+              {/* Share */}
+              <ShareButton designId={design.design_id} />
+
               {/* Proof of Drip CTA */}
               {!design.is_purchased && (
                 <button
@@ -517,6 +633,7 @@ export default function Dashboard() {
   const [designs, setDesigns] = useState([]);
   const [orders, setOrders] = useState([]);
   const [referral, setReferral] = useState(null);
+  const [wishlist, setWishlist] = useState([]);
   const [copiedRef, setCopiedRef] = useState(false);
   const [activeTab, setActiveTab] = useState("designs");
   const [loading, setLoading] = useState(true);
@@ -524,16 +641,18 @@ export default function Dashboard() {
 
   const fetchAll = async () => {
     try {
-      const [walletRes, designsRes, ordersRes, referralRes] = await Promise.all([
+      const [walletRes, designsRes, ordersRes, referralRes, wishlistRes] = await Promise.all([
         axios.get(`${API}/wallet`, { withCredentials: true }),
         axios.get(`${API}/designs/`, { withCredentials: true }),
         axios.get(`${API}/orders`, { withCredentials: true }),
         axios.get(`${API}/referral`, { withCredentials: true }),
+        axios.get(`${API}/wishlist`, { withCredentials: true }),
       ]);
       setWallet(walletRes.data);
       setDesigns(designsRes.data);
       setOrders(ordersRes.data);
       setReferral(referralRes.data);
+      setWishlist(wishlistRes.data.items || []);
     } catch (err) {
       console.error(err);
     } finally {
@@ -555,6 +674,20 @@ export default function Dashboard() {
     try {
       await axios.delete(`${API}/designs/${designId}`, { withCredentials: true });
       setDesigns(prev => prev.filter(d => d.design_id !== designId));
+    } catch {}
+  };
+
+  const moveWishlistToCart = async (item, size) => {
+    try {
+      await axios.post(`${API}/wishlist/move-to-cart/${item.item_id}`, { size }, { withCredentials: true });
+      setWishlist(prev => prev.filter(w => w.item_id !== item.item_id));
+    } catch {}
+  };
+
+  const removeFromWishlist = async (itemId) => {
+    try {
+      await axios.delete(`${API}/wishlist/${itemId}`, { withCredentials: true });
+      setWishlist(prev => prev.filter(w => w.item_id !== itemId));
     } catch {}
   };
 
@@ -620,14 +753,18 @@ export default function Dashboard() {
           {/* Left — Main content */}
           <div className="lg:col-span-2">
             <div className="flex gap-0 border-b border-[#262626] mb-6">
-              {["designs", "orders"].map(tab => (
+              {[
+                { key: "designs",  label: "DESIGNS" },
+                { key: "orders",   label: "ORDERS" },
+                { key: "wishlist", label: `WISHLIST${wishlist.length > 0 ? ` (${wishlist.length})` : ""}` },
+              ].map(tab => (
                 <button
-                  key={tab}
-                  onClick={() => setActiveTab(tab)}
-                  className={`font-mono text-xs tracking-widest uppercase px-6 py-3 border-b-2 transition-colors ${activeTab === tab ? "border-[#FF0055] text-white" : "border-transparent text-[#A3A3A3] hover:text-white"}`}
-                  data-testid={`dashboard-tab-${tab}`}
+                  key={tab.key}
+                  onClick={() => setActiveTab(tab.key)}
+                  className={`font-mono text-xs tracking-widest uppercase px-6 py-3 border-b-2 transition-colors ${activeTab === tab.key ? "border-[#FF0055] text-white" : "border-transparent text-[#A3A3A3] hover:text-white"}`}
+                  data-testid={`dashboard-tab-${tab.key}`}
                 >
-                  {tab}
+                  {tab.label}
                 </button>
               ))}
             </div>
@@ -677,6 +814,14 @@ export default function Dashboard() {
               )
             )}
 
+            {activeTab === "wishlist" && (
+              <WishlistTab
+                wishlist={wishlist}
+                onMoveToCart={moveWishlistToCart}
+                onRemove={removeFromWishlist}
+              />
+            )}
+
             {activeTab === "orders" && (
               orders.length === 0 ? (
                 <div className="border border-[#262626] p-12 text-center">
@@ -687,15 +832,33 @@ export default function Dashboard() {
               ) : (
                 <div className="flex flex-col gap-3" data-testid="orders-list">
                   {orders.map(order => (
-                    <div key={order.order_id} className="border border-[#262626] p-4 bg-[#111111]" data-testid={`order-${order.order_id}`}>
-                      <div className="flex items-center justify-between mb-2">
-                        <span className="font-mono text-xs text-[#A3A3A3]">#{order.order_id?.slice(-8)}</span>
-                        <span className={`font-mono text-xs px-2 py-0.5 ${order.payment_status === "paid" ? "bg-[#39FF14]/10 text-[#39FF14] border border-[#39FF14]/30" : "bg-[#FFEA00]/10 text-[#FFEA00] border border-[#FFEA00]/30"}`}>
-                          {order.payment_status?.toUpperCase()}
-                        </span>
+                    <div key={order.order_id} className="border border-[#262626] p-4 bg-[#111111] flex items-center gap-4" data-testid={`order-${order.order_id}`}>
+                      <div className="flex-1 min-w-0">
+                        <div className="flex items-center gap-2 mb-1">
+                          <span className="font-mono text-xs text-[#A3A3A3]">#{order.order_id?.slice(-8)}</span>
+                          <span className={`font-mono text-xs px-2 py-0.5 ${order.payment_status === "paid" ? "bg-[#39FF14]/10 text-[#39FF14] border border-[#39FF14]/30" : "bg-[#FFEA00]/10 text-[#FFEA00] border border-[#FFEA00]/30"}`}>
+                            {order.payment_status?.toUpperCase()}
+                          </span>
+                          <span className={`font-mono text-xs px-2 py-0.5 border ${
+                            order.status === "delivered" ? "bg-[#39FF14]/10 text-[#39FF14] border-[#39FF14]/30" :
+                            order.status === "shipped"   ? "bg-[#A78BFA]/10 text-[#A78BFA] border-[#A78BFA]/30" :
+                            "bg-[#FFEA00]/10 text-[#FFEA00] border-[#FFEA00]/30"
+                          }`}>
+                            {(order.status || "pending").toUpperCase()}
+                          </span>
+                        </div>
+                        <div className="flex items-baseline gap-2">
+                          <span className="text-white font-semibold">${order.total?.toFixed(2)}</span>
+                          <span className="text-[#737373] text-xs">{order.items?.length} item(s) · {new Date(order.created_at).toLocaleDateString()}</span>
+                        </div>
                       </div>
-                      <p className="text-white font-semibold">${order.total?.toFixed(2)}</p>
-                      <p className="text-[#737373] text-xs mt-1">{order.items?.length} item(s) · {new Date(order.created_at).toLocaleDateString()}</p>
+                      <Link
+                        to={`/orders/${order.order_id}`}
+                        className="flex items-center gap-1.5 font-mono text-xs text-[#A3A3A3] hover:text-[#FF0055] border border-[#262626] hover:border-[#FF0055] px-3 py-2 transition-colors flex-shrink-0"
+                        data-testid={`track-order-${order.order_id}`}
+                      >
+                        <MapPin size={12} /> TRACK
+                      </Link>
                     </div>
                   ))}
                 </div>

@@ -17,6 +17,8 @@ import OrderSuccess from "./pages/OrderSuccess";
 import ResetPasswordPage from "./pages/ResetPasswordPage";
 import VTO from "./pages/VTO";
 import Admin from "./pages/Admin";
+import OrderTracking from "./pages/OrderTracking";
+import DesignShare from "./pages/DesignShare";
 
 function AppRouter() {
   const location = useLocation();
@@ -44,6 +46,8 @@ function AppRouter() {
           <Route path="/reset-password" element={<ResetPasswordPage />} />
           <Route path="/vto" element={<ProtectedRoute><VTO /></ProtectedRoute>} />
           <Route path="/admin" element={<ProtectedRoute><Admin /></ProtectedRoute>} />
+          <Route path="/orders/:orderId" element={<ProtectedRoute><OrderTracking /></ProtectedRoute>} />
+          <Route path="/share/:designId" element={<DesignShare />} />
         </Routes>
       </div>
     </div>
