@@ -1,7 +1,10 @@
 import React, { useState, useEffect } from "react";
 import { useNavigate, useSearchParams, useLocation, Link } from "react-router-dom";
+import axios from "axios";
 import { useAuth } from "../context/AuthContext";
 import { Eye, EyeOff, Zap, ArrowRight } from "lucide-react";
+
+const API = process.env.REACT_APP_BACKEND_URL + "/api";
 
 function formatError(detail) {
   if (!detail) return "Something went wrong.";
@@ -21,6 +24,7 @@ export default function AuthPage() {
   const [showPass, setShowPass] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
+  const [forgotSuccess, setForgotSuccess] = useState("");
 
   const [form, setForm] = useState({
     email: "", password: "", name: "", phone: "",
@@ -40,7 +44,14 @@ export default function AuthPage() {
     e.preventDefault();
     setLoading(true);
     setError("");
+    setForgotSuccess("");
     try {
+      if (mode === "forgot") {
+        const { data } = await axios.post(`${API}/auth/forgot-password`, { email: form.email });
+        setForgotSuccess(data.message);
+        setLoading(false);
+        return;
+      }
       if (mode === "login") {
         await login(form.email, form.password);
       } else {
@@ -102,32 +113,35 @@ export default function AuthPage() {
           </div>
 
           <h1 className="font-heading text-3xl font-black uppercase tracking-tighter text-white mb-2">
-            {mode === "login" ? "SIGN IN" : "CREATE ACCOUNT"}
+            {mode === "login" ? "SIGN IN" : mode === "signup" ? "CREATE ACCOUNT" : "RESET PASSWORD"}
           </h1>
           <p className="text-[#A3A3A3] text-sm mb-8">
-            {mode === "login" ? "Welcome back to the lab." : "Join the GLITCH ecosystem."}
+            {mode === "login" ? "Welcome back to the lab." : mode === "signup" ? "Join the GLITCH ecosystem." : "Enter your email to receive a reset link."}
           </p>
 
-          {/* Google OAuth */}
-          <button
-            onClick={handleGoogleLogin}
-            className="w-full flex items-center justify-center gap-3 py-3.5 mb-6 border border-[#262626] bg-[#111111] text-white font-semibold text-sm hover:border-white hover:bg-[#1A1A1A] transition-all"
-            data-testid="google-auth-btn"
-          >
-            <svg width="18" height="18" viewBox="0 0 18 18">
-              <path fill="#4285F4" d="M17.64 9.2c0-.637-.057-1.251-.164-1.84H9v3.48h4.844a4.14 4.14 0 01-1.796 2.717v2.259h2.908c1.702-1.567 2.684-3.875 2.684-6.615z"/>
-              <path fill="#34A853" d="M9 18c2.43 0 4.467-.806 5.956-2.184l-2.908-2.259c-.806.54-1.837.859-3.048.859-2.344 0-4.328-1.584-5.036-3.711H.957v2.332A8.997 8.997 0 009 18z"/>
-              <path fill="#FBBC05" d="M3.964 10.705A5.41 5.41 0 013.682 9c0-.593.102-1.17.282-1.705V4.963H.957A8.996 8.996 0 000 9c0 1.452.348 2.827.957 4.037l3.007-2.332z"/>
-              <path fill="#EA4335" d="M9 3.58c1.321 0 2.508.454 3.44 1.345l2.582-2.58C13.463.891 11.426 0 9 0A8.997 8.997 0 00.957 4.963L3.964 7.295C4.672 5.163 6.656 3.58 9 3.58z"/>
-            </svg>
-            Continue with Google
-          </button>
-
-          <div className="flex items-center gap-3 mb-6">
-            <div className="flex-1 h-px bg-[#262626]" />
-            <span className="font-mono text-xs text-[#737373] tracking-widest">OR</span>
-            <div className="flex-1 h-px bg-[#262626]" />
-          </div>
+          {/* Google OAuth — only on login/signup */}
+          {mode !== "forgot" && (
+            <>
+              <button
+                onClick={handleGoogleLogin}
+                className="w-full flex items-center justify-center gap-3 py-3.5 mb-6 border border-[#262626] bg-[#111111] text-white font-semibold text-sm hover:border-white hover:bg-[#1A1A1A] transition-all"
+                data-testid="google-auth-btn"
+              >
+                <svg width="18" height="18" viewBox="0 0 18 18">
+                  <path fill="#4285F4" d="M17.64 9.2c0-.637-.057-1.251-.164-1.84H9v3.48h4.844a4.14 4.14 0 01-1.796 2.717v2.259h2.908c1.702-1.567 2.684-3.875 2.684-6.615z"/>
+                  <path fill="#34A853" d="M9 18c2.43 0 4.467-.806 5.956-2.184l-2.908-2.259c-.806.54-1.837.859-3.048.859-2.344 0-4.328-1.584-5.036-3.711H.957v2.332A8.997 8.997 0 009 18z"/>
+                  <path fill="#FBBC05" d="M3.964 10.705A5.41 5.41 0 013.682 9c0-.593.102-1.17.282-1.705V4.963H.957A8.996 8.996 0 000 9c0 1.452.348 2.827.957 4.037l3.007-2.332z"/>
+                  <path fill="#EA4335" d="M9 3.58c1.321 0 2.508.454 3.44 1.345l2.582-2.58C13.463.891 11.426 0 9 0A8.997 8.997 0 00.957 4.963L3.964 7.295C4.672 5.163 6.656 3.58 9 3.58z"/>
+                </svg>
+                Continue with Google
+              </button>
+              <div className="flex items-center gap-3 mb-6">
+                <div className="flex-1 h-px bg-[#262626]" />
+                <span className="font-mono text-xs text-[#737373] tracking-widest">OR</span>
+                <div className="flex-1 h-px bg-[#262626]" />
+              </div>
+            </>
+          )}
 
           {/* Form */}
           <form onSubmit={handleSubmit} className="flex flex-col gap-4">
@@ -160,28 +174,42 @@ export default function AuthPage() {
               />
             </div>
 
-            <div>
-              <label className="glitch-label">Password</label>
-              <div className="relative">
-                <input
-                  name="password"
-                  type={showPass ? "text" : "password"}
-                  value={form.password}
-                  onChange={handleChange}
-                  required
-                  placeholder="••••••••"
-                  className="glitch-input pr-10"
-                  data-testid="auth-password-input"
-                />
-                <button
-                  type="button"
-                  onClick={() => setShowPass(!showPass)}
-                  className="absolute right-3 top-1/2 -translate-y-1/2 text-[#A3A3A3] hover:text-white transition-colors"
-                >
-                  {showPass ? <EyeOff size={16} /> : <Eye size={16} />}
-                </button>
+            {mode !== "forgot" && (
+              <div>
+                <div className="flex items-center justify-between mb-1.5">
+                  <label className="glitch-label">Password</label>
+                  {mode === "login" && (
+                    <button
+                      type="button"
+                      onClick={() => { setMode("forgot"); setError(""); setForgotSuccess(""); }}
+                      className="font-mono text-xs text-[#737373] hover:text-[#FF0055] transition-colors"
+                      data-testid="forgot-password-link"
+                    >
+                      Forgot password?
+                    </button>
+                  )}
+                </div>
+                <div className="relative">
+                  <input
+                    name="password"
+                    type={showPass ? "text" : "password"}
+                    value={form.password}
+                    onChange={handleChange}
+                    required
+                    placeholder="••••••••"
+                    className="glitch-input pr-10"
+                    data-testid="auth-password-input"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowPass(!showPass)}
+                    className="absolute right-3 top-1/2 -translate-y-1/2 text-[#A3A3A3] hover:text-white transition-colors"
+                  >
+                    {showPass ? <EyeOff size={16} /> : <Eye size={16} />}
+                  </button>
+                </div>
               </div>
-            </div>
+            )}
 
             {mode === "signup" && (
               <>
@@ -220,6 +248,15 @@ export default function AuthPage() {
               </div>
             )}
 
+            {forgotSuccess && (
+              <div
+                className="border border-[#39FF14]/40 bg-[#39FF14]/10 px-4 py-3 text-[#39FF14] text-sm font-mono"
+                data-testid="forgot-success-msg"
+              >
+                {forgotSuccess}
+              </div>
+            )}
+
             <button
               type="submit"
               disabled={loading}
@@ -231,24 +268,20 @@ export default function AuthPage() {
                   <span className="terminal-cursor" />
                   Processing...
                 </span>
+              ) : mode === "forgot" ? (
+                <span className="flex items-center gap-2">SEND RESET LINK <ArrowRight size={16} /></span>
+              ) : mode === "login" ? (
+                <span className="flex items-center gap-2">SIGN IN <ArrowRight size={16} /></span>
               ) : (
-                <span className="flex items-center gap-2">
-                  {mode === "login" ? "SIGN IN" : "CREATE ACCOUNT"}
-                  <ArrowRight size={16} />
-                </span>
+                <span className="flex items-center gap-2">CREATE ACCOUNT <ArrowRight size={16} /></span>
               )}
             </button>
           </form>
 
           <p className="text-center text-[#A3A3A3] text-sm mt-6">
-            {mode === "login" ? "No account yet? " : "Already a member? "}
-            <button
-              onClick={() => { setMode(mode === "login" ? "signup" : "login"); setError(""); }}
-              className="text-[#FF0055] hover:text-[#FF3377] font-semibold transition-colors"
-              data-testid="auth-toggle-mode-btn"
-            >
-              {mode === "login" ? "Sign Up" : "Sign In"}
-            </button>
+            {mode === "login" && <>No account yet? <button onClick={() => { setMode("signup"); setError(""); setForgotSuccess(""); }} className="text-[#FF0055] hover:text-[#FF3377] font-semibold" data-testid="auth-toggle-mode-btn">Sign Up</button></>}
+            {mode === "signup" && <>Already a member? <button onClick={() => { setMode("login"); setError(""); setForgotSuccess(""); }} className="text-[#FF0055] hover:text-[#FF3377] font-semibold" data-testid="auth-toggle-mode-btn">Sign In</button></>}
+            {mode === "forgot" && <>Remember your password? <button onClick={() => { setMode("login"); setError(""); setForgotSuccess(""); }} className="text-[#FF0055] hover:text-[#FF3377] font-semibold" data-testid="auth-toggle-mode-btn">Sign In</button></>}
           </p>
         </div>
       </div>

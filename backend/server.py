@@ -177,6 +177,15 @@ class ProfileUpdate(BaseModel):
     avatar: Optional[str] = None
 
 
+class ForgotPasswordRequest(BaseModel):
+    email: EmailStr
+
+
+class ResetPasswordRequest(BaseModel):
+    token: str
+    new_password: str
+
+
 # ──── AUTH ROUTES ─────────────────────────────────────────
 
 @auth_router.post("/register")
@@ -352,6 +361,64 @@ async def google_session(data: GoogleSessionRequest, response: Response):
     return user
 
 
+@auth_router.post("/forgot-password")
+async def forgot_password(data: ForgotPasswordRequest, background_tasks: BackgroundTasks):
+    from notifications import send_email
+    email = data.email.lower().strip()
+    user = await db.users.find_one({"email": email}, {"_id": 0})
+    # Always return same message to prevent email enumeration
+    if user and user.get("auth_provider") != "google":
+        reset_token = secrets.token_urlsafe(32)
+        expires_at = datetime.now(timezone.utc) + timedelta(hours=1)
+        # Invalidate old tokens for this email
+        await db.password_reset_tokens.delete_many({"email": email})
+        await db.password_reset_tokens.insert_one({
+            "token": reset_token,
+            "email": email,
+            "user_id": user["user_id"],
+            "expires_at": expires_at.isoformat(),
+            "used": False,
+            "created_at": datetime.now(timezone.utc).isoformat(),
+        })
+        frontend_url = os.environ.get("FRONTEND_URL", "")
+        reset_link = f"{frontend_url}/reset-password?token={reset_token}"
+        logger.info(f"[PASSWORD RESET LINK] {email}: {reset_link}")
+        html = f"""
+        <div style="background:#050505;color:#fff;padding:40px;font-family:Arial,sans-serif;max-width:600px;margin:0 auto">
+          <div style="border-bottom:2px solid #FF0055;padding-bottom:20px;margin-bottom:30px">
+            <h1 style="color:#FF0055;font-size:32px;margin:0;letter-spacing:4px">GLITCH</h1>
+          </div>
+          <h2 style="color:#fff">Reset Your Password</h2>
+          <p style="color:#A3A3A3;line-height:1.6">Click the button below to reset your password. This link expires in <strong style="color:#FFEA00">1 hour</strong>.</p>
+          <a href="{reset_link}" style="display:inline-block;background:#FF0055;color:#fff;padding:14px 32px;text-decoration:none;font-weight:bold;letter-spacing:2px;text-transform:uppercase;margin:20px 0">RESET PASSWORD</a>
+          <p style="color:#737373;font-size:12px;margin-top:20px">If you didn't request this, you can safely ignore this email.</p>
+        </div>"""
+        background_tasks.add_task(send_email, email, "GLITCH — Reset Your Password", html)
+    return {"message": "If this email is registered, a password reset link has been sent."}
+
+
+@auth_router.post("/reset-password")
+async def reset_password(data: ResetPasswordRequest):
+    if len(data.new_password) < 8:
+        raise HTTPException(status_code=400, detail="Password must be at least 8 characters")
+    token_doc = await db.password_reset_tokens.find_one({"token": data.token, "used": False}, {"_id": 0})
+    if not token_doc:
+        raise HTTPException(status_code=400, detail="Invalid or expired reset link")
+    expires_at = token_doc.get("expires_at")
+    if isinstance(expires_at, str):
+        expires_at = datetime.fromisoformat(expires_at)
+    if expires_at.tzinfo is None:
+        expires_at = expires_at.replace(tzinfo=timezone.utc)
+    if datetime.now(timezone.utc) > expires_at:
+        raise HTTPException(status_code=400, detail="Reset link has expired. Please request a new one.")
+    await db.users.update_one(
+        {"user_id": token_doc["user_id"]},
+        {"$set": {"password_hash": hash_password(data.new_password)}}
+    )
+    await db.password_reset_tokens.update_one({"token": data.token}, {"$set": {"used": True}})
+    return {"message": "Password reset successfully. You can now sign in."}
+
+
 # ──── USER ROUTES ─────────────────────────────────────────
 
 @user_router.get("/profile")
@@ -397,6 +464,8 @@ async def startup():
     await db.marketplace.create_index("creator_user_id")
     await db.marketplace.create_index("is_active")
     await db.point_transactions.create_index("user_id")
+    await db.password_reset_tokens.create_index("token")
+    await db.password_reset_tokens.create_index("expires_at")
     await seed_admin()
 
 

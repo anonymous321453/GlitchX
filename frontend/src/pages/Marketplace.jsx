@@ -17,6 +17,42 @@ const CATEGORIES = [
   { id: "cap", label: "CAPS" },
 ];
 
+/** Lazy-loads the published design image from the marketplace image endpoint */
+function MarketplaceImage({ designId, colorHex, productType }) {
+  const [imgSrc, setImgSrc] = useState(null);
+  const [loadState, setLoadState] = useState("loading");
+
+  useEffect(() => {
+    if (!designId) { setLoadState("error"); return; }
+    let cancelled = false;
+    axios.get(`${API}/marketplace/image/${designId}`)
+      .then(({ data }) => {
+        if (!cancelled) { setImgSrc(data.image_data || null); setLoadState("done"); }
+      })
+      .catch(() => { if (!cancelled) setLoadState("error"); });
+    return () => { cancelled = true; };
+  }, [designId]);
+
+  if (loadState === "loading") {
+    return (
+      <div className="w-full h-full flex items-center justify-center bg-[#1A1A1A]">
+        <div className="flex gap-1">
+          {[0,1,2].map(i => <div key={i} className="w-1.5 h-1.5 bg-[#FF0055]" style={{ animation: `blink 0.8s ${i*0.2}s infinite` }} />)}
+        </div>
+      </div>
+    );
+  }
+  if (!imgSrc) {
+    return (
+      <div className="w-full h-full flex flex-col items-center justify-center p-4" style={{ background: (colorHex || "#111") + "30" }}>
+        <span className="font-heading text-sm font-bold uppercase text-white/50">{productType?.slice(0,4)}</span>
+        <span className="font-mono text-xs text-[#737373] mt-1">AI DESIGN</span>
+      </div>
+    );
+  }
+  return <img src={imgSrc} alt="Design" className="w-full h-full object-cover" />;
+}
+
 export default function Marketplace() {
   const navigate = useNavigate();
   const { user } = useAuth();
@@ -154,16 +190,12 @@ export default function Marketplace() {
                 data-testid={`listing-card-${listing.listing_id}`}
               >
                 {/* Design thumbnail */}
-                <div className="aspect-square bg-[#1A1A1A] flex items-center justify-center relative overflow-hidden">
-                  <div className="text-center p-6">
-                    <div
-                      className="w-16 h-16 mx-auto mb-3 border border-[#262626] flex items-center justify-center"
-                      style={{ background: listing.design?.color_info?.hex + "40" || "#1A1A1A" }}
-                    >
-                      <span className="font-heading text-xs text-white uppercase">{listing.product_type?.slice(0, 4)}</span>
-                    </div>
-                    <p className="font-mono text-xs text-[#737373] truncate">{listing.design?.prompt?.slice(0, 25) || "Custom Design"}</p>
-                  </div>
+                <div className="aspect-square bg-[#1A1A1A] relative overflow-hidden">
+                  <MarketplaceImage
+                    designId={listing.design_id}
+                    colorHex={listing.design?.color_info?.hex}
+                    productType={listing.product_type}
+                  />
                   <div className="absolute top-2 left-2">
                     <span className="font-mono text-xs px-2 py-1 bg-[#050505]/80 text-[#00FFCC] border border-[#262626]">
                       {listing.product_type?.toUpperCase()}

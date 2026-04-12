@@ -2,7 +2,7 @@ import React, { useState, useEffect } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import axios from "axios";
 import { useAuth } from "../context/AuthContext";
-import { Zap, Star, Package, Copy, Check, Trash2, ShoppingBag, TrendingUp } from "lucide-react";
+import { Zap, Star, Package, Copy, Check, Trash2, ShoppingBag, TrendingUp, X, Download } from "lucide-react";
 
 const API = process.env.REACT_APP_BACKEND_URL + "/api";
 
@@ -10,6 +10,110 @@ const PRODUCT_LABELS = {
   sneakers: "Sneakers", tshirt: "T-Shirt", hoodie: "Hoodie",
   sweatshirt: "Sweatshirt", cap: "Cap",
 };
+
+/** Lazy-loads the actual AI-generated image for a design card */
+function DesignImage({ designId, colorHex, prompt }) {
+  const [imgSrc, setImgSrc] = useState(null);
+  const [loadState, setLoadState] = useState("loading"); // loading | done | error
+
+  useEffect(() => {
+    let cancelled = false;
+    axios.get(`${API}/designs/${designId}`, { withCredentials: true })
+      .then(({ data }) => {
+        if (!cancelled) { setImgSrc(data.image_data || null); setLoadState("done"); }
+      })
+      .catch(() => { if (!cancelled) setLoadState("error"); });
+    return () => { cancelled = true; };
+  }, [designId]);
+
+  if (loadState === "loading") {
+    return (
+      <div className="w-full h-full flex items-center justify-center bg-[#1A1A1A]">
+        <div className="flex gap-1">
+          {[0,1,2].map(i => <div key={i} className="w-1.5 h-1.5 bg-[#FF0055]" style={{ animation: `blink 0.8s ${i*0.2}s infinite` }} />)}
+        </div>
+      </div>
+    );
+  }
+  if (!imgSrc) {
+    return (
+      <div className="w-full h-full flex flex-col items-center justify-center p-3 text-center" style={{ background: (colorHex || "#111") + "30" }}>
+        <p className="font-heading text-xs uppercase text-white/60">{prompt?.slice(0, 18)}</p>
+      </div>
+    );
+  }
+  return <img src={imgSrc} alt="AI Design" className="w-full h-full object-cover" />;
+}
+
+/** Full-size design lightbox modal */
+function DesignModal({ design, onClose, onDelete }) {
+  const [imgSrc, setImgSrc] = useState(null);
+
+  useEffect(() => {
+    if (!design) return;
+    axios.get(`${API}/designs/${design.design_id}`, { withCredentials: true })
+      .then(({ data }) => setImgSrc(data.image_data || null))
+      .catch(() => {});
+  }, [design]);
+
+  if (!design) return null;
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4" onClick={onClose}>
+      <div className="relative bg-[#111111] border border-[#262626] max-w-2xl w-full max-h-[90vh] overflow-auto" onClick={e => e.stopPropagation()}>
+        <div className="border-b border-[#262626] px-5 py-3 flex items-center justify-between">
+          <div>
+            <p className="text-white font-semibold text-sm">{design.name}</p>
+            <p className="font-mono text-xs text-[#A3A3A3]">{PRODUCT_LABELS[design.product_type]} · {design.print_type?.replace(/_/g,' ')}</p>
+          </div>
+          <button onClick={onClose} className="text-[#A3A3A3] hover:text-white transition-colors" data-testid="design-modal-close">
+            <X size={18} />
+          </button>
+        </div>
+        <div className="p-5">
+          {imgSrc ? (
+            <img src={imgSrc} alt="Design" className="w-full border border-[#262626] mb-4" />
+          ) : (
+            <div className="w-full aspect-square bg-[#1A1A1A] flex items-center justify-center mb-4 border border-[#262626]">
+              <div className="flex gap-1">{[0,1,2].map(i=><div key={i} className="w-2 h-2 bg-[#FF0055]" style={{animation:`blink 0.8s ${i*0.2}s infinite`}}/>)}</div>
+            </div>
+          )}
+          <div className="grid grid-cols-2 gap-3 text-sm mb-4">
+            <div className="border border-[#262626] p-3">
+              <p className="glitch-label text-xs mb-1">PROMPT</p>
+              <p className="text-white">{design.prompt}</p>
+            </div>
+            <div className="border border-[#262626] p-3">
+              <p className="glitch-label text-xs mb-1">BASE COLOR</p>
+              <div className="flex items-center gap-2">
+                <div className="w-5 h-5 border border-[#262626]" style={{ background: design.color_info?.hex }} />
+                <p className="text-white capitalize">{design.base_color}</p>
+              </div>
+            </div>
+          </div>
+          <div className="flex gap-3">
+            {imgSrc && (
+              <a
+                href={imgSrc}
+                download={`glitch-${design.design_id}.png`}
+                className="glitch-btn-secondary flex-1 text-center text-xs py-2.5 flex items-center justify-center gap-2"
+                data-testid="design-download-btn"
+              >
+                <Download size={13} /> DOWNLOAD
+              </a>
+            )}
+            <button
+              onClick={() => { onDelete(design.design_id); onClose(); }}
+              className="px-4 py-2.5 border border-[#FF0055]/40 text-[#FF0055] font-mono text-xs hover:bg-[#FF0055]/10 transition-colors"
+              data-testid="design-modal-delete-btn"
+            >
+              DELETE
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
 
 export default function Dashboard() {
   const { user } = useAuth();
@@ -21,6 +125,7 @@ export default function Dashboard() {
   const [copiedRef, setCopiedRef] = useState(false);
   const [activeTab, setActiveTab] = useState("designs");
   const [loading, setLoading] = useState(true);
+  const [selectedDesign, setSelectedDesign] = useState(null);
 
   useEffect(() => {
     const fetchAll = async () => {
@@ -79,6 +184,13 @@ export default function Dashboard() {
 
   return (
     <div className="min-h-screen bg-[#050505]">
+      {selectedDesign && (
+        <DesignModal
+          design={selectedDesign}
+          onClose={() => setSelectedDesign(null)}
+          onDelete={deleteDesign}
+        />
+      )}
       <div className="max-w-7xl mx-auto px-6 md:px-12 py-12">
         {/* Header */}
         <div className="mb-10">
@@ -141,26 +253,29 @@ export default function Dashboard() {
                 ) : (
                   <div className="grid grid-cols-2 md:grid-cols-3 gap-4" data-testid="designs-grid">
                     {designs.map((d) => (
-                      <div key={d.design_id} className="glitch-card group relative" data-testid={`design-card-${d.design_id}`}>
-                        <div className="aspect-square bg-[#1A1A1A] flex items-center justify-center border-b border-[#262626]">
-                          <div className="text-center p-4">
-                            <p className="font-mono text-xs text-[#737373] mb-1">{PRODUCT_LABELS[d.product_type]}</p>
-                            <p className="font-heading text-sm font-bold uppercase text-white">{d.prompt?.slice(0, 20)}...</p>
-                            <div
-                              className="w-8 h-8 border border-[#262626] mx-auto mt-2"
-                              style={{ background: d.color_info?.hex || "#111" }}
-                            />
-                          </div>
+                      <div
+                        key={d.design_id}
+                        className="glitch-card group relative cursor-pointer"
+                        onClick={() => setSelectedDesign(d)}
+                        data-testid={`design-card-${d.design_id}`}
+                      >
+                        <div className="aspect-square bg-[#1A1A1A] overflow-hidden border-b border-[#262626]">
+                          <DesignImage
+                            designId={d.design_id}
+                            colorHex={d.color_info?.hex}
+                            prompt={d.prompt}
+                          />
                         </div>
                         <div className="p-3">
                           <p className="text-white text-xs font-medium truncate">{d.name}</p>
+                          <p className="font-mono text-xs text-[#737373] mt-0.5">{PRODUCT_LABELS[d.product_type]}</p>
                           <div className="flex items-center justify-between mt-2">
                             <div className="flex gap-1.5">
                               {d.is_purchased && <span className="font-mono text-xs px-1.5 py-0.5 bg-[#00FFCC]/10 text-[#00FFCC] border border-[#00FFCC]/30">BOUGHT</span>}
                               {d.is_published && <span className="font-mono text-xs px-1.5 py-0.5 bg-[#FF0055]/10 text-[#FF0055] border border-[#FF0055]/30">LISTED</span>}
                             </div>
                             <button
-                              onClick={() => deleteDesign(d.design_id)}
+                              onClick={(e) => { e.stopPropagation(); deleteDesign(d.design_id); }}
                               className="text-[#737373] hover:text-[#FF0055] transition-colors"
                               data-testid={`delete-design-${d.design_id}`}
                             >
