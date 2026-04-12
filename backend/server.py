@@ -208,6 +208,26 @@ async def register(data: UserCreate, response: Response, background_tasks: Backg
             referred_by = referrer["user_id"]
             await db.users.update_one({"user_id": referred_by}, {"$inc": {"glitch_points": 50}})
             initial_points = 50
+            # Log point transactions for both sides
+            now_iso = datetime.now(timezone.utc).isoformat()
+            await db.point_transactions.insert_many([
+                {
+                    "txn_id": f"pts_{uuid.uuid4().hex[:8]}",
+                    "user_id": referred_by,
+                    "amount": 50,
+                    "type": "referral",
+                    "description": f"Referral bonus — {data.name} joined with your code",
+                    "created_at": now_iso,
+                },
+                {
+                    "txn_id": f"pts_{uuid.uuid4().hex[:8]}",
+                    "user_id": user_id,
+                    "amount": 50,
+                    "type": "referral_signup",
+                    "description": "Welcome bonus — signed up with a referral code",
+                    "created_at": now_iso,
+                },
+            ])
 
     user_doc = {
         "user_id": user_id,

@@ -96,6 +96,7 @@ async def publish_design(design_id: str, data: PublishRequest, request: Request)
         "created_at": datetime.now(timezone.utc).isoformat(),
     }
     await db.marketplace.insert_one(listing_doc)
+    listing_doc.pop("_id", None)
     await db.designs.update_one(
         {"design_id": design_id},
         {"$set": {"is_published": True, "listing_id": listing_id}}
