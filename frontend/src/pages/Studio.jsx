@@ -8,11 +8,11 @@ import { Zap, RefreshCw, ShoppingBag, Heart, Download, ChevronRight, ChevronLeft
 const API = process.env.REACT_APP_BACKEND_URL + "/api";
 
 const PRODUCT_TYPES = [
-  { id: "sneakers", label: "SNEAKERS", price: 149.99 },
-  { id: "tshirt", label: "T-SHIRT", price: 49.99 },
-  { id: "hoodie", label: "HOODIE", price: 89.99 },
-  { id: "sweatshirt", label: "SWEATSHIRT", price: 79.99 },
-  { id: "cap", label: "CAP", price: 39.99 },
+  { id: "sneakers", label: "SNEAKERS", short: "SHOES", price: 149.99 },
+  { id: "tshirt", label: "T-SHIRT", short: "TEE", price: 49.99 },
+  { id: "hoodie", label: "HOODIE", short: "HOOD", price: 89.99 },
+  { id: "sweatshirt", label: "SWEATSHIRT", short: "CREW", price: 79.99 },
+  { id: "cap", label: "CAP", short: "CAP", price: 39.99 },
 ];
 
 const PRINT_TYPES = {
@@ -179,7 +179,7 @@ export default function Studio() {
                     }`}
                     data-testid={`product-type-${pt.id}`}
                   >
-                    {pt.label.slice(0, 4)}
+                    {pt.short}
                   </button>
                 ))}
               </div>
