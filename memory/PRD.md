@@ -104,8 +104,10 @@ AI-driven streetwear ecosystem where a single thematic prompt generates product-
 - [x] Order Success (payment polling)
 - [x] Footer
 - [x] Virtual Try-On (/vto): design picker from saved designs, 6-avatar selector, try-on canvas, Magic Mirror placeholder
-- [x] Admin Panel (/admin): full-page with sidebar (Overview/Users/Orders/Listings), toast notifications, confirm modal, pagination, search
-
+- [x] Order tracking page `/orders/:orderId` with visual 4-step timeline (Placed→Manufacturing→Shipped→Delivered)
+- [x] Social design sharing page `/share/:designId` (public, no auth) with Twitter, copy-link, native share
+- [x] Wishlist→Cart transfer in Dashboard wishlist tab with size selector + MOVE TO CART button
+- [x] Dashboard: TRACK button on each order row, SHARE button in DesignModal, WISHLIST tab (3rd tab)
 ---
 
 ## Prioritized Backlog
