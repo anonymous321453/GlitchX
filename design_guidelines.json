@@ -1,0 +1,140 @@
+{
+  "theme": "dark",
+  "archetype": "Archetype 7: Electric & Neon + Swiss Brutalism",
+  "project_name": "GLITCH",
+  "domain": "High-end AI-driven streetwear ecosystem & e-commerce",
+  "target_audience": "Gen-Z and millennial streetwear enthusiasts, sneakerheads, fashion-forward creators aged 16-35",
+  "core_aesthetic": "High-contrast, cyberpunk streetwear aesthetic, raw brutalist layouts, high-end exclusive fashion feel. Dark mode ONLY. Rebellious and futuristic.",
+  "colors": {
+    "background": {
+      "base": "#050505",
+      "surface_1": "#111111",
+      "surface_2": "#1A1A1A",
+      "glass": "rgba(10, 10, 10, 0.6)"
+    },
+    "primary": {
+      "default": "#FF0055",
+      "hover": "#FF3377",
+      "foreground": "#FFFFFF"
+    },
+    "secondary": {
+      "default": "#00FFCC",
+      "hover": "#33FFD6",
+      "foreground": "#000000"
+    },
+    "accent": {
+      "warning": "#FFEA00",
+      "success": "#39FF14",
+      "error": "#FF0055"
+    },
+    "text": {
+      "primary": "#FFFFFF",
+      "secondary": "#A3A3A3",
+      "tertiary": "#737373",
+      "inverse": "#000000"
+    },
+    "border": {
+      "default": "#262626",
+      "hover": "#404040",
+      "active": "#FF0055",
+      "glass": "rgba(255, 255, 255, 0.1)"
+    }
+  },
+  "typography": {
+    "headings": {
+      "family": "'Unbounded', sans-serif",
+      "weights": ["400", "700", "900"],
+      "usage": "H1-H4. Use tight tracking (tracking-tighter) and uppercase for hero sections to maximize brutalist impact."
+    },
+    "body": {
+      "family": "'Outfit', sans-serif",
+      "weights": ["300", "400", "500"],
+      "usage": "Standard body text, paragraphs, and descriptions."
+    },
+    "mono": {
+      "family": "'JetBrains Mono', monospace",
+      "weights": ["400"],
+      "usage": "Overlines, stats, crypto/tokenomic values, AI prompt inputs, and developer-style UI accents. Always uppercase with tracking-widest."
+    },
+    "hierarchy_rules": {
+      "h1": "text-5xl md:text-6xl lg:text-7xl font-black tracking-tighter uppercase leading-none",
+      "h2": "text-3xl md:text-4xl font-bold tracking-tight uppercase",
+      "h3": "text-xl md:text-2xl font-bold",
+      "body": "text-base leading-relaxed text-[#A3A3A3]",
+      "label": "text-xs font-mono uppercase tracking-[0.2em] text-secondary"
+    }
+  },
+  "layout_and_spacing": {
+    "philosophy": "Generous Spacing Philosophy. Use 2-3x more spacing than typical. Empty space creates the 'premium/exclusive' feel.",
+    "scale": "p-4, p-8, p-12, p-16, p-24, p-32",
+    "grids": {
+      "marketing_pages": "MODE A: 'Tetris' Grid. Asymmetrical layouts. 12-column base. Overlapping elements.",
+      "dashboard_pages": "MODE B: 'Control Room' Grid. Dense, tight gaps (gap-4), full utilization of pixels with sharp borders."
+    },
+    "container": "max-w-7xl mx-auto px-6 md:px-12",
+    "borders": "Sharp edges (rounded-none or max rounded-sm). Visible grid lines where applicable (border-collapse look)."
+  },
+  "surface_strategies": {
+    "cards": "Flat background (#111111), 1px solid border (#262626), sharp corners. On hover, translate-y-[-4px] and add subtle neon shadow (e.g., shadow-[0_0_15px_rgba(255,0,85,0.3)]).",
+    "glass_header": "Optical Clarity. bg-black/60 with backdrop-blur-xl and a sharp 1px bottom border of border-white/10.",
+    "ai_studio_panel": "Retro-Futurism 'Terminal' look. Matte black backgrounds with neon 1px glowing borders. Use mono fonts heavily here.",
+    "buttons": {
+      "primary": "bg-[#FF0055] text-white rounded-none px-8 py-4 font-bold tracking-widest uppercase hover:bg-[#FF3377] transition-all",
+      "secondary": "bg-transparent border border-[#262626] text-white rounded-none px-8 py-4 font-bold tracking-widest uppercase hover:border-[#FFFFFF] transition-all",
+      "ghost": "text-[#A3A3A3] hover:text-white uppercase font-mono text-sm tracking-widest transition-colors"
+    }
+  },
+  "components_instructions": {
+    "shadcn_overrides": "Do not use standard rounded corners. Force rounded-none or rounded-sm. Strip out standard gray borders in favor of #262626. For active states, use the #FF0055 accent.",
+    "forms": "Use Shadcn Input, Select, Form, etc. Inputs should have flat bg (#050505), square corners, and focus ring should be 1px solid #FF0055 with no offset.",
+    "navigation": "Sticky glass header (z-50) over hero sections. Must include brand name 'GLITCH', 3-4 text links, and a primary 'STUDIO' CTA.",
+    "footer": "Massive py-32 padding. Huge brutalist logo text ('GLITCH' in text-[15vw]). Grid layout for links.",
+    "data_testid": "ALL interactive elements MUST include a data-testid attribute in kebab-case (e.g., login-submit-button, studio-generate-btn)."
+  },
+  "motion_and_interactions": {
+    "hover_states": "All interactives must change state. Buttons glow, cards lift, borders illuminate.",
+    "page_transitions": "Staggered fade-in-up for lists and grids. Use Framer Motion.",
+    "scrolling": "Use Lenis for premium momentum scrolling. Add parallax layers to hero images.",
+    "ai_generation": "When AI is generating, use an ASCII or terminal-style loader with a 'Tracing Beam' glowing border effect around the container."
+  },
+  "libraries_to_install": [
+    "framer-motion",
+    "lucide-react",
+    "clsx",
+    "tailwind-merge",
+    "@radix-ui/react-icons",
+    "@studio-freight/react-lenis"
+  ],
+  "media_assets": {
+    "hero_background": {
+      "url": "https://static.prod-images.emergentagent.com/jobs/602166bd-96b0-4af5-9289-c16fd8c822ae/images/006d8064775db9f20b9f9eb87d9f4b67c84fea798d1f405a9d9c4ce44cf861be.png",
+      "alt": "Cyber Brutalist Background",
+      "usage": "Main landing page hero background. Place behind the main call to action and hero text."
+    },
+    "featured_product_sneaker": {
+      "url": "https://static.prod-images.emergentagent.com/jobs/602166bd-96b0-4af5-9289-c16fd8c822ae/images/d84b453fb341c605c1d25b99238e6c7200bf8291f657c80cc06b80790143fb73.png",
+      "alt": "High-end glowing cyber sneaker",
+      "usage": "Hero section floating element or AI Customizer 'recent generation' showcase."
+    },
+    "featured_product_apparel": {
+      "url": "https://static.prod-images.emergentagent.com/jobs/602166bd-96b0-4af5-9289-c16fd8c822ae/images/fdacfc87850ca989b0a9ca7ca8b77fb0cd877a8dab25a48bf17e77f97442136a.png",
+      "alt": "Model wearing glitch streetwear hoodie",
+      "usage": "Category showcase for 'Apparel' or 'Streetwear' sections."
+    },
+    "glitch_wallet_token": {
+      "url": "https://static.prod-images.emergentagent.com/jobs/602166bd-96b0-4af5-9289-c16fd8c822ae/images/dbcd18d4fe8f134302f7860da2493bac00d120045c92680fffbf3e620847f5a4.png",
+      "alt": "3D Glitch Token Wallet Crate",
+      "usage": "Creator Dashboard to represent '10 free AI generations/week' or tokenomics feature."
+    },
+    "lifestyle_gallery_1": {
+      "url": "https://images.unsplash.com/photo-1770513632261-5fa6ee3bfa9d?crop=entropy&cs=srgb&fm=jpg&ixid=M3w3NDQ2NDJ8MHwxfHNlYXJjaHw0fHxjeWJlcnB1bmslMjBzdHJlZXR3ZWFyfGVufDB8fHx8MTc3NTk5MjcxOHww&ixlib=rb-4.1.0&q=85",
+      "alt": "Cyberpunk fashion model on stairs",
+      "usage": "Asset Showroom or Proof of Drip Marketplace banner."
+    },
+    "lifestyle_gallery_2": {
+      "url": "https://images.unsplash.com/photo-1633767448607-64876fa0978e?crop=entropy&cs=srgb&fm=jpg&ixid=M3w4NjA3MDB8MHwxfHNlYXJjaHwxfHxmdXR1cmlzdGljJTIwc25lYWtlcnMlMjBuZW9ufGVufDB8fHx8MTc3NTk5MjcxOHww&ixlib=rb-4.1.0&q=85",
+      "alt": "Man in black hoodie squatting on floor",
+      "usage": "Lookbook or Community feature section."
+    }
+  }
+}
