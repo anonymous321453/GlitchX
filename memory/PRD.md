@@ -79,6 +79,8 @@ AI-driven streetwear ecosystem where a single thematic prompt generates product-
 - [x] Wallet + transaction history endpoint
 - [x] Admin seeding on startup
 - [x] MOCKED SendGrid + Twilio (code ready, needs API keys)
+- [x] Password reset flow (forgot-password token generation + reset-password endpoint)
+- [x] Password reset token stored in DB with 1-hour expiry
 
 ### Frontend
 - [x] Dark cyberpunk landing page (hero, product hub, showroom, features)
@@ -88,7 +90,9 @@ AI-driven streetwear ecosystem where a single thematic prompt generates product-
 - [x] Navbar (tokens badge, cart count, user menu)
 - [x] AI Studio (product/color/print type selector, prompt input, loader, result)
 - [x] Creator Dashboard (stats, designs grid, orders, referral, points history)
+- [x] Dashboard design cards with lazy-loaded AI images + lightbox modal (with download + delete)
 - [x] Marketplace (filters, listing grid, buy flow)
+- [x] Marketplace listing cards with lazy-loaded AI design thumbnails
 - [x] Cart (items, qty control, remove, summary)
 - [x] Checkout (multi-step: shipping → review → Stripe)
 - [x] Order Success (payment polling)
