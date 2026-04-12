@@ -110,11 +110,13 @@ AI-driven streetwear ecosystem where a single thematic prompt generates product-
 
 ## Prioritized Backlog
 
-### P1 — High Priority
+### P1 — High Priority (IN PROGRESS → DONE)
+- [x] "Proof of Drip" marketplace publishing gate — users must purchase before publishing (PublishModal in Dashboard)
+- [x] Tokenomics System: TokenMeter with live countdown, PointsTier (ROOKIE/HUSTLER/CREATOR/LEGEND), point_transactions for both referral sides
+
+### P1 — High Priority (Remaining)
 - [ ] Enable SendGrid: add SENDGRID_API_KEY to .env
 - [ ] Enable Twilio: add TWILIO_ACCOUNT_SID + TWILIO_AUTH_TOKEN + TWILIO_PHONE_NUMBER to .env
-- [ ] "Proof of Drip" marketplace publishing gate finalization
-- [ ] Tokenomics System: Weekly Energy resets, GLITCH point accrual for referrals and royalties
 
 ### P2 — Nice to Have
 - [ ] Actual integration of Vertex AI VTO for Magic Mirror (real photo draping)
