@@ -4,7 +4,7 @@
 AI-driven streetwear ecosystem where a single thematic prompt generates product-specific, manufacturing-ready designs for a synchronized wardrobe.
 
 **App URL:** https://ai-drip-studio-1.preview.emergentagent.com
-**Last Updated:** April 2025
+**Last Updated:** Feb 2026
 
 ---
 
@@ -24,6 +24,7 @@ AI-driven streetwear ecosystem where a single thematic prompt generates product-
 - `design_routes.py` — Gemini AI design generation, design CRUD (`/api/designs/*`)
 - `commerce_routes.py` — Products catalog, cart, wishlist, orders, Stripe checkout (`/api/products`, `/api/cart`, `/api/orders`, `/api/checkout/*`)
 - `marketplace_routes.py` — Marketplace listings, Proof of Drip publish, tokenomics wallet/referral (`/api/marketplace`, `/api/wallet`, `/api/referral`)
+- `admin_routes.py` — Admin-only endpoints: stats, user management, order management, listing management (`/api/admin/*`)
 - `notifications.py` — MOCKED SendGrid + Twilio helpers
 
 ### Frontend Pages
@@ -32,9 +33,11 @@ AI-driven streetwear ecosystem where a single thematic prompt generates product-
 - `/studio` — AI Customizer Studio (protected)
 - `/dashboard` — Creator Dashboard (protected)
 - `/marketplace` — Proof of Drip Marketplace (public)
+- `/vto` — Virtual Try-On (protected): pick saved design + avatar for try-on preview
 - `/cart` — Cart (protected)
 - `/checkout` — Multi-step checkout (protected)
 - `/order-success` — Order confirmation (protected)
+- `/admin` — Admin Panel (protected, admin-only): Overview, Users, Orders, Listings management
 
 ---
 
@@ -55,10 +58,11 @@ AI-driven streetwear ecosystem where a single thematic prompt generates product-
 7. Creator royalties (15%) on marketplace sales
 8. Referral program (50 pts each side)
 9. Email (SendGrid) + SMS (Twilio) notifications
+10. Admin panel for platform management
 
 ---
 
-## What's Been Implemented (April 2025)
+## What's Been Implemented (Feb 2026)
 
 ### Backend
 - [x] JWT auth (register, login, logout, refresh, me)
@@ -81,13 +85,15 @@ AI-driven streetwear ecosystem where a single thematic prompt generates product-
 - [x] MOCKED SendGrid + Twilio (code ready, needs API keys)
 - [x] Password reset flow (forgot-password token generation + reset-password endpoint)
 - [x] Password reset token stored in DB with 1-hour expiry
+- [x] Admin routes: GET /api/admin/stats, /api/admin/users, /api/admin/orders, /api/admin/listings
+- [x] Admin routes: PATCH/DELETE for users, orders, listings (role-gated)
 
 ### Frontend
 - [x] Dark cyberpunk landing page (hero, product hub, showroom, features)
 - [x] Auth page (email/password + Google OAuth button)
 - [x] AuthCallback for Google OAuth session exchange
 - [x] Protected routes with loading state
-- [x] Navbar (tokens badge, cart count, user menu)
+- [x] Navbar (tokens badge, cart count, user menu with VTO + Admin links)
 - [x] AI Studio (product/color/print type selector, prompt input, loader, result)
 - [x] Creator Dashboard (stats, designs grid, orders, referral, points history)
 - [x] Dashboard design cards with lazy-loaded AI images + lightbox modal (with download + delete)
@@ -97,36 +103,33 @@ AI-driven streetwear ecosystem where a single thematic prompt generates product-
 - [x] Checkout (multi-step: shipping → review → Stripe)
 - [x] Order Success (payment polling)
 - [x] Footer
+- [x] Virtual Try-On (/vto): design picker from saved designs, 6-avatar selector, try-on canvas, Magic Mirror placeholder
+- [x] Admin Panel (/admin): full-page with sidebar (Overview/Users/Orders/Listings), toast notifications, confirm modal, pagination, search
 
 ---
 
 ## Prioritized Backlog
 
-### P0 — Critical (Missing / Broken)
-- [ ] Virtual Try-On (VTO) — placeholder only, needs Vertex AI credentials
-
 ### P1 — High Priority
 - [ ] Enable SendGrid: add SENDGRID_API_KEY to .env
 - [ ] Enable Twilio: add TWILIO_ACCOUNT_SID + TWILIO_AUTH_TOKEN + TWILIO_PHONE_NUMBER to .env
-- [ ] Avatar upload with object storage
-- [ ] Design image viewer in Dashboard (currently shows text placeholder, no thumbnail from base64)
-- [ ] Marketplace design images (currently showing color swatch placeholder, needs to load image_data from /api/marketplace/image/{design_id})
-- [ ] Password reset / forgot password flow
+- [ ] "Proof of Drip" marketplace publishing gate finalization
+- [ ] Tokenomics System: Weekly Energy resets, GLITCH point accrual for referrals and royalties
 
 ### P2 — Nice to Have
-- [ ] 3D avatar try-on (10 built-in avatars)
-- [ ] Admin dashboard (manage orders, users, listings)
+- [ ] Actual integration of Vertex AI VTO for Magic Mirror (real photo draping)
+- [ ] Actual Stripe integration (replace mock)
 - [ ] Order tracking with shipping carrier integration
 - [ ] Push notifications
 - [ ] Social sharing for designs
 - [ ] Design naming/editing in Studio
 - [ ] Wishlist → Cart transfer button
+- [ ] Avatar upload for user profile with object storage
 
 ---
 
 ## Next Action Items
 1. Add SendGrid/Twilio credentials to /app/backend/.env to activate notifications
-2. Build marketplace design image loading (call /api/marketplace/image/{id} to show actual AI designs)
-3. Add design image thumbnails in Dashboard
-4. Implement VTO placeholder UI (3D avatars page)
-5. Add password reset flow
+2. Finalize "Proof of Drip" publishing gate
+3. Tokenomics: weekly token reset logic and point accrual system
+4. Real Stripe integration (when user provides Stripe API key)

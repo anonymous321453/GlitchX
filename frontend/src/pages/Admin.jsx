@@ -1,14 +1,49 @@
-import React, { useState, useEffect, useCallback } from "react";
+import React, { useState, useEffect, useCallback, useContext, createContext } from "react";
 import { useNavigate } from "react-router-dom";
 import axios from "axios";
 import { useAuth } from "../context/AuthContext";
 import {
   LayoutDashboard, Users, ShoppingBag, Store, Trash2, Shield,
-  ChevronLeft, ChevronRight, Search, RefreshCw, TrendingUp,
+  ChevronLeft, ChevronRight, Search, RefreshCw,
   Package, DollarSign, AlertCircle, CheckCircle, X, Menu,
 } from "lucide-react";
 
 const API = process.env.REACT_APP_BACKEND_URL + "/api";
+
+// ── TOAST CONTEXT ──────────────────────────────────────────
+const ToastCtx = createContext(null);
+
+function ToastProvider({ children }) {
+  const [toasts, setToasts] = useState([]);
+  const add = useCallback((msg, type = "success") => {
+    const id = Date.now();
+    setToasts(prev => [...prev, { id, msg, type }]);
+    setTimeout(() => setToasts(prev => prev.filter(t => t.id !== id)), 3500);
+  }, []);
+  return (
+    <ToastCtx.Provider value={add}>
+      {children}
+      <div className="fixed bottom-6 right-6 z-50 flex flex-col gap-2 pointer-events-none">
+        {toasts.map(t => (
+          <div
+            key={t.id}
+            className={`px-4 py-2.5 border font-mono text-xs flex items-center gap-2 shadow-lg transition-all ${
+              t.type === "error"
+                ? "bg-[#FF0055]/10 border-[#FF0055]/40 text-[#FF0055]"
+                : "bg-[#39FF14]/10 border-[#39FF14]/40 text-[#39FF14]"
+            }`}
+            data-testid="admin-toast"
+          >
+            {t.type === "error" ? <AlertCircle size={12} /> : <CheckCircle size={12} />}
+            {t.msg}
+          </div>
+        ))}
+      </div>
+    </ToastCtx.Provider>
+  );
+}
+
+function useToast() { return useContext(ToastCtx); }
 
 const STATUS_COLORS = {
   pending:    { bg: "bg-[#FFEA00]/10", text: "text-[#FFEA00]", border: "border-[#FFEA00]/30" },
@@ -94,6 +129,7 @@ function UsersPanel() {
   const [loading, setLoading] = useState(true);
   const [confirm, setConfirm] = useState(null);
   const LIMIT = 15;
+  const toast = useToast();
 
   const fetchUsers = useCallback(() => {
     setLoading(true);
@@ -103,23 +139,25 @@ function UsersPanel() {
     }).then(({ data }) => {
       setUsers(data.users);
       setTotal(data.total);
-    }).catch(() => {}).finally(() => setLoading(false));
-  }, [skip, query]);
+    }).catch(() => toast("Failed to load users", "error")).finally(() => setLoading(false));
+  }, [skip, query, toast]);
 
   useEffect(() => { fetchUsers(); }, [fetchUsers]);
 
   const changeRole = async (userId, role) => {
     try {
       await axios.patch(`${API}/admin/users/${userId}`, { role }, { withCredentials: true });
+      toast(`Role updated to ${role}`);
       fetchUsers();
-    } catch {}
+    } catch { toast("Failed to update role", "error"); }
   };
 
   const deleteUser = async (userId) => {
     try {
       await axios.delete(`${API}/admin/users/${userId}`, { withCredentials: true });
+      toast("User deleted");
       fetchUsers();
-    } catch {}
+    } catch { toast("Failed to delete user", "error"); }
     setConfirm(null);
   };
 
@@ -223,6 +261,7 @@ function OrdersPanel() {
   const [loading, setLoading] = useState(true);
   const [updatingId, setUpdatingId] = useState(null);
   const LIMIT = 15;
+  const toast = useToast();
 
   const fetchOrders = useCallback(() => {
     setLoading(true);
@@ -232,8 +271,8 @@ function OrdersPanel() {
     }).then(({ data }) => {
       setOrders(data.orders);
       setTotal(data.total);
-    }).catch(() => {}).finally(() => setLoading(false));
-  }, [skip, statusFilter]);
+    }).catch(() => toast("Failed to load orders", "error")).finally(() => setLoading(false));
+  }, [skip, statusFilter, toast]);
 
   useEffect(() => { fetchOrders(); }, [fetchOrders]);
 
@@ -241,8 +280,9 @@ function OrdersPanel() {
     setUpdatingId(orderId);
     try {
       await axios.patch(`${API}/admin/orders/${orderId}`, { status }, { withCredentials: true });
+      toast(`Order status → ${status}`);
       fetchOrders();
-    } catch {}
+    } catch { toast("Failed to update order", "error"); }
     setUpdatingId(null);
   };
 
@@ -318,6 +358,7 @@ function ListingsPanel() {
   const [loading, setLoading] = useState(true);
   const [confirm, setConfirm] = useState(null);
   const LIMIT = 15;
+  const toast = useToast();
 
   const fetchListings = useCallback(() => {
     setLoading(true);
@@ -327,23 +368,25 @@ function ListingsPanel() {
     }).then(({ data }) => {
       setListings(data.listings);
       setTotal(data.total);
-    }).catch(() => {}).finally(() => setLoading(false));
-  }, [skip]);
+    }).catch(() => toast("Failed to load listings", "error")).finally(() => setLoading(false));
+  }, [skip, toast]);
 
   useEffect(() => { fetchListings(); }, [fetchListings]);
 
   const toggleActive = async (listingId, current) => {
     try {
       await axios.patch(`${API}/admin/listings/${listingId}`, { is_active: !current }, { withCredentials: true });
+      toast(`Listing ${!current ? "activated" : "deactivated"}`);
       fetchListings();
-    } catch {}
+    } catch { toast("Failed to update listing", "error"); }
   };
 
   const deleteListing = async (listingId) => {
     try {
       await axios.delete(`${API}/admin/listings/${listingId}`, { withCredentials: true });
+      toast("Listing deleted");
       fetchListings();
-    } catch {}
+    } catch { toast("Failed to delete listing", "error"); }
     setConfirm(null);
   };
 
@@ -497,6 +540,7 @@ export default function Admin() {
   };
 
   return (
+    <ToastProvider>
     <div className="min-h-screen bg-[#050505] flex" data-testid="admin-panel">
       {/* Mobile sidebar overlay */}
       {sidebarOpen && (
@@ -566,5 +610,6 @@ export default function Admin() {
         </div>
       </div>
     </div>
+    </ToastProvider>
   );
 }
