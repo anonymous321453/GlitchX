@@ -520,10 +520,12 @@ api_router.include_router(user_router)
 from design_routes import design_router
 from commerce_routes import commerce_router
 from marketplace_routes import marketplace_router
+from admin_routes import admin_router
 
 api_router.include_router(design_router)
 api_router.include_router(commerce_router)
 api_router.include_router(marketplace_router)
+api_router.include_router(admin_router)
 
 app.include_router(api_router)
 

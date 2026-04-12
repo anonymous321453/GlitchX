@@ -2,7 +2,7 @@ import React, { useState } from "react";
 import { Link, useNavigate, useLocation } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 import { useCart } from "../context/CartContext";
-import { ShoppingBag, Zap, Menu, X, User, LogOut, LayoutDashboard, Store } from "lucide-react";
+import { ShoppingBag, Zap, Menu, X, User, LogOut, LayoutDashboard, Store, Camera, Shield } from "lucide-react";
 
 export default function Navbar() {
   const { user, logout } = useAuth();
@@ -21,6 +21,7 @@ export default function Navbar() {
   const navLinks = [
     { label: "STUDIO", href: "/studio", protected: true },
     { label: "MARKETPLACE", href: "/marketplace" },
+    { label: "TRY-ON", href: "/vto", protected: true },
     { label: "DASHBOARD", href: "/dashboard", protected: true },
   ];
 
@@ -116,6 +117,14 @@ export default function Navbar() {
                     <LayoutDashboard size={14} /> Dashboard
                   </Link>
                   <Link
+                    to="/vto"
+                    onClick={() => setUserMenuOpen(false)}
+                    className="flex items-center gap-2 px-4 py-2.5 text-[#A3A3A3] hover:text-white hover:bg-[#1A1A1A] text-sm transition-colors"
+                    data-testid="nav-vto-link"
+                  >
+                    <Camera size={14} /> Virtual Try-On
+                  </Link>
+                  <Link
                     to="/marketplace"
                     onClick={() => setUserMenuOpen(false)}
                     className="flex items-center gap-2 px-4 py-2.5 text-[#A3A3A3] hover:text-white hover:bg-[#1A1A1A] text-sm transition-colors"
@@ -123,6 +132,16 @@ export default function Navbar() {
                   >
                     <Store size={14} /> Marketplace
                   </Link>
+                  {user?.role === "admin" && (
+                    <Link
+                      to="/admin"
+                      onClick={() => setUserMenuOpen(false)}
+                      className="flex items-center gap-2 px-4 py-2.5 text-[#FF0055] hover:text-white hover:bg-[#1A1A1A] text-sm transition-colors border-t border-[#262626]"
+                      data-testid="nav-admin-link"
+                    >
+                      <Shield size={14} /> Admin Panel
+                    </Link>
+                  )}
                   <button
                     onClick={handleLogout}
                     className="flex items-center gap-2 w-full px-4 py-2.5 text-[#FF0055] hover:bg-[#1A1A1A] text-sm transition-colors"

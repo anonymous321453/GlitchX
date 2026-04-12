@@ -15,6 +15,8 @@ import CartPage from "./pages/CartPage";
 import CheckoutPage from "./pages/CheckoutPage";
 import OrderSuccess from "./pages/OrderSuccess";
 import ResetPasswordPage from "./pages/ResetPasswordPage";
+import VTO from "./pages/VTO";
+import Admin from "./pages/Admin";
 
 function AppRouter() {
   const location = useLocation();
@@ -40,6 +42,8 @@ function AppRouter() {
           <Route path="/checkout" element={<ProtectedRoute><CheckoutPage /></ProtectedRoute>} />
           <Route path="/order-success" element={<ProtectedRoute><OrderSuccess /></ProtectedRoute>} />
           <Route path="/reset-password" element={<ResetPasswordPage />} />
+          <Route path="/vto" element={<ProtectedRoute><VTO /></ProtectedRoute>} />
+          <Route path="/admin" element={<ProtectedRoute><Admin /></ProtectedRoute>} />
         </Routes>
       </div>
     </div>
