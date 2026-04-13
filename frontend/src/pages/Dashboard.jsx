@@ -467,6 +467,7 @@ function PublishModal({ design, imgSrc, onClose, onSuccess }) {
 // ── DESIGN MODAL ───────────────────────────────────────────
 function DesignModal({ design, onClose, onDelete, onPublishSuccess }) {
   const { addToCart } = useCart();
+  const { user } = useAuth();
   const navigate = useNavigate();
   const [imgSrc, setImgSrc] = useState(null);
   const [showPublish, setShowPublish] = useState(false);
@@ -576,7 +577,7 @@ function DesignModal({ design, onClose, onDelete, onPublishSuccess }) {
               <ShareButton designId={design.design_id} />
 
               {/* Proof of Drip CTA */}
-              {!design.is_purchased && (
+              {!design.is_purchased && user?.role !== "admin" && (
                 <button
                   onClick={handleBuy}
                   className="flex-1 glitch-btn-primary text-xs py-2.5 justify-center"
@@ -585,7 +586,7 @@ function DesignModal({ design, onClose, onDelete, onPublishSuccess }) {
                   <ShoppingBag size={13} /> BUY FIRST
                 </button>
               )}
-              {design.is_purchased && !design.is_published && (
+              {(design.is_purchased || user?.role === "admin") && !design.is_published && (
                 <button
                   onClick={() => setShowPublish(true)}
                   className="flex-1 glitch-btn-primary text-xs py-2.5 justify-center"

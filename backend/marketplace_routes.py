@@ -72,7 +72,7 @@ async def publish_design(design_id: str, data: PublishRequest, request: Request)
     )
     if not design:
         raise HTTPException(status_code=404, detail="Design not found")
-    if not design.get("is_purchased"):
+    if not design.get("is_purchased") and user.get("role") != "admin":
         raise HTTPException(
             status_code=403,
             detail="Proof of Drip required: Purchase this design first before publishing."
